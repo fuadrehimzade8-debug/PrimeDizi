@@ -1,0 +1,298 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator identity verified server-side",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "grantedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "email", "grantedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "PrimeDizi user account profile",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "banned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "email", "role", "banned", "createdAt", "updatedAt"]
+    },
+    "StreamingTitle": {
+      "title": "StreamingTitle",
+      "description": "Series, movie, or video published on PrimeDizi",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "type": { "type": "string", "enum": ["series", "movie", "video"] },
+        "category": { "type": "string" },
+        "posterUrl": { "type": "string" },
+        "bannerUrl": { "type": "string" },
+        "trailerUrl": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "videoUrl720": { "type": "string" },
+        "videoUrl480": { "type": "string" },
+        "videoUrl360": { "type": "string" },
+        "subtitleUrl": { "type": "string" },
+        "cast": { "type": "array" },
+        "releaseYear": { "type": "integer" },
+        "durationMinutes": { "type": "integer" },
+        "rating": { "type": "string" },
+        "channelId": { "type": "string" },
+        "channelName": { "type": "string" },
+        "viewCount": { "type": "integer" },
+        "likeCount": { "type": "integer" },
+        "featured": { "type": "boolean" },
+        "trending": { "type": "boolean" },
+        "offlineAvailable": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "type", "category", "posterUrl", "bannerUrl", "trailerUrl", "videoUrl", "cast", "releaseYear", "durationMinutes", "rating", "channelId", "channelName", "viewCount", "likeCount", "featured", "trending", "offlineAvailable", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Episode": {
+      "title": "Episode",
+      "description": "Season episode belonging to a series title",
+      "type": "object",
+      "properties": {
+        "titleId": { "type": "string" },
+        "seasonNumber": { "type": "integer" },
+        "episodeNumber": { "type": "integer" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "thumbnailUrl": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "videoUrl720": { "type": "string" },
+        "videoUrl480": { "type": "string" },
+        "videoUrl360": { "type": "string" },
+        "subtitleUrl": { "type": "string" },
+        "viewCount": { "type": "integer" },
+        "offlineAvailable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleId", "seasonNumber", "episodeNumber", "title", "description", "durationMinutes", "thumbnailUrl", "videoUrl", "viewCount", "offlineAvailable", "createdAt", "updatedAt"]
+    },
+    "LikeRecord": {
+      "title": "LikeRecord",
+      "description": "User like record on a title",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Comment or threaded reply on a title",
+      "type": "object",
+      "properties": {
+        "titleId": { "type": "string" },
+        "parentCommentId": { "type": "string" },
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPhotoUrl": { "type": "string" },
+        "text": { "type": "string" },
+        "likeCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleId", "parentCommentId", "userId", "authorName", "authorPhotoUrl", "text", "likeCount", "createdAt", "updatedAt"]
+    },
+    "Channel": {
+      "title": "Channel",
+      "description": "Streaming & Live TV channel",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "bannerUrl": { "type": "string" },
+        "subscriberCount": { "type": "integer" },
+        "liveStreamUrl": { "type": "string" },
+        "liveNow": { "type": "boolean" },
+        "currentProgramTitle": { "type": "string" },
+        "nextProgramTitle": { "type": "string" },
+        "scheduleSummary": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "description", "avatarUrl", "bannerUrl", "subscriberCount", "liveStreamUrl", "liveNow", "currentProgramTitle", "nextProgramTitle", "scheduleSummary", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ScheduleProgram": {
+      "title": "ScheduleProgram",
+      "description": "24/7 Live TV broadcast EPG entry",
+      "type": "object",
+      "properties": {
+        "channelId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "startTimeLabel": { "type": "string" },
+        "endTimeLabel": { "type": "string" },
+        "category": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "liveProgram": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channelId", "title", "description", "startTimeLabel", "endTimeLabel", "category", "sortOrder", "liveProgram", "createdAt", "updatedAt"]
+    },
+    "LiveChatMessage": {
+      "title": "LiveChatMessage",
+      "description": "Realtime Live TV chat message",
+      "type": "object",
+      "properties": {
+        "channelId": { "type": "string" },
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPhotoUrl": { "type": "string" },
+        "message": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channelId", "userId", "authorName", "authorPhotoUrl", "message", "createdAt"]
+    },
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "User favorite and watch-later flags for a title",
+      "type": "object",
+      "properties": {
+        "titleId": { "type": "string" },
+        "titleName": { "type": "string" },
+        "posterUrl": { "type": "string" },
+        "titleType": { "type": "string" },
+        "favorite": { "type": "boolean" },
+        "watchLater": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleId", "titleName", "posterUrl", "titleType", "favorite", "watchLater", "updatedAt"]
+    },
+    "WatchHistoryItem": {
+      "title": "WatchHistoryItem",
+      "description": "Playback progress and watch history",
+      "type": "object",
+      "properties": {
+        "titleId": { "type": "string" },
+        "episodeId": { "type": "string" },
+        "titleName": { "type": "string" },
+        "episodeTitle": { "type": "string" },
+        "posterUrl": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "positionMs": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleId", "episodeId", "titleName", "episodeTitle", "posterUrl", "videoUrl", "positionMs", "durationMs", "updatedAt"]
+    },
+    "Playlist": {
+      "title": "Playlist",
+      "description": "User-created custom playlist",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "titleIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "description", "titleIds", "createdAt", "updatedAt"]
+    },
+    "ChannelSubscription": {
+      "title": "ChannelSubscription",
+      "description": "User subscription to a PrimeDizi channel",
+      "type": "object",
+      "properties": {
+        "channelId": { "type": "string" },
+        "channelName": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channelId", "channelName", "avatarUrl", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "User notification entry",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "targetTitleId": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "targetTitleId", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Server-verified admin registry"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document"
+    },
+    "/titles/{titleId}": {
+      "schema": { "$ref": "#/entities/StreamingTitle" },
+      "description": "Published series, movies, and standalone videos"
+    },
+    "/titles/{titleId}/episodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/Episode" },
+      "description": "Episodes belonging to a series"
+    },
+    "/titles/{titleId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/LikeRecord" },
+      "description": "User likes for a title"
+    },
+    "/titles/{titleId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Comments and replies on a title"
+    },
+    "/channels/{channelId}": {
+      "schema": { "$ref": "#/entities/Channel" },
+      "description": "Channels and 24/7 Live TV streams"
+    },
+    "/channels/{channelId}/schedule/{programId}": {
+      "schema": { "$ref": "#/entities/ScheduleProgram" },
+      "description": "24/7 Live TV EPG program schedule"
+    },
+    "/channels/{channelId}/chat/{messageId}": {
+      "schema": { "$ref": "#/entities/LiveChatMessage" },
+      "description": "Live TV real-time chat messages"
+    },
+    "/users/{userId}/watchlist/{titleId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "User favorites and watch later list"
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/WatchHistoryItem" },
+      "description": "User watch history and resume positions"
+    },
+    "/users/{userId}/playlists/{playlistId}": {
+      "schema": { "$ref": "#/entities/Playlist" },
+      "description": "User custom playlists"
+    },
+    "/users/{userId}/subscriptions/{channelId}": {
+      "schema": { "$ref": "#/entities/ChannelSubscription" },
+      "description": "User channel subscriptions"
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "User in-app notifications"
+    }
+  }
+}

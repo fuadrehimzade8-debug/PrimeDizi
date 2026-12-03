@@ -1,0 +1,403 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true && request.auth.token.email == "fdbs862@gmail.com")
+      );
+    }
+
+    function isValidOptionalUrl(data, key) {
+      return !((key) in data) || (data[key] is string && data[key].size() <= 1000);
+    }
+
+    function isValidAdminDoc(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.keys().hasAll(['userId', 'email', 'grantedBy', 'createdAt']) &&
+             data.keys().hasOnly(['userId', 'email', 'grantedBy', 'createdAt']);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.email is string && data.email.size() <= 120 &&
+             isValidOptionalUrl(data, 'photoUrl') &&
+             data.role in ['user', 'admin'] &&
+             data.banned is bool;
+    }
+
+    function isValidTitle(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 3000 &&
+             data.type in ['series', 'movie', 'video'] &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+             data.posterUrl is string && data.posterUrl.size() <= 1000 &&
+             data.bannerUrl is string && data.bannerUrl.size() <= 1000 &&
+             data.trailerUrl is string && data.trailerUrl.size() <= 1000 &&
+             data.videoUrl is string && data.videoUrl.size() <= 1000 &&
+             isValidOptionalUrl(data, 'videoUrl720') &&
+             isValidOptionalUrl(data, 'videoUrl480') &&
+             isValidOptionalUrl(data, 'videoUrl360') &&
+             isValidOptionalUrl(data, 'subtitleUrl') &&
+             data.cast is list && data.cast.size() <= 25 && (data.cast.size() == 0 || data.cast[0] is string) &&
+             data.releaseYear is int && data.releaseYear >= 1900 && data.releaseYear <= 2100 &&
+             data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 1000 &&
+             data.rating is string && data.rating.size() <= 20 &&
+             data.channelId is string && data.channelId.size() <= 128 &&
+             data.channelName is string && data.channelName.size() <= 100 &&
+             data.viewCount is int && data.viewCount >= 0 &&
+             data.likeCount is int && data.likeCount >= 0 &&
+             data.featured is bool &&
+             data.trending is bool &&
+             data.offlineAvailable is bool &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidEpisode(data) {
+      return data.titleId is string && data.titleId.size() >= 1 && data.titleId.size() <= 128 &&
+             data.seasonNumber is int && data.seasonNumber >= 1 && data.seasonNumber <= 100 &&
+             data.episodeNumber is int && data.episodeNumber >= 1 && data.episodeNumber <= 500 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 2000 &&
+             data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 500 &&
+             data.thumbnailUrl is string && data.thumbnailUrl.size() <= 1000 &&
+             data.videoUrl is string && data.videoUrl.size() <= 1000 &&
+             isValidOptionalUrl(data, 'videoUrl720') &&
+             isValidOptionalUrl(data, 'videoUrl480') &&
+             isValidOptionalUrl(data, 'videoUrl360') &&
+             isValidOptionalUrl(data, 'subtitleUrl') &&
+             data.viewCount is int && data.viewCount >= 0 &&
+             data.offlineAvailable is bool;
+    }
+
+    function isValidComment(data) {
+      return data.titleId is string && data.titleId.size() >= 1 && data.titleId.size() <= 128 &&
+             data.parentCommentId is string && data.parentCommentId.size() <= 128 &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 1000 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+             data.likeCount is int && data.likeCount >= 0;
+    }
+
+    function isValidChannel(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.avatarUrl is string && data.avatarUrl.size() <= 1000 &&
+             data.bannerUrl is string && data.bannerUrl.size() <= 1000 &&
+             data.subscriberCount is int && data.subscriberCount >= 0 &&
+             data.liveStreamUrl is string && data.liveStreamUrl.size() <= 1000 &&
+             data.liveNow is bool &&
+             data.currentProgramTitle is string && data.currentProgramTitle.size() <= 120 &&
+             data.nextProgramTitle is string && data.nextProgramTitle.size() <= 120 &&
+             data.scheduleSummary is string && data.scheduleSummary.size() <= 300 &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidScheduleProgram(data) {
+      return data.channelId is string && data.channelId.size() >= 1 && data.channelId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.startTimeLabel is string && data.startTimeLabel.size() >= 1 && data.startTimeLabel.size() <= 20 &&
+             data.endTimeLabel is string && data.endTimeLabel.size() >= 1 && data.endTimeLabel.size() <= 20 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.liveProgram is bool;
+    }
+
+    function isValidLiveChatMessage(data) {
+      return data.channelId is string && data.channelId.size() >= 1 && data.channelId.size() <= 128 &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 1000 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500;
+    }
+
+    function isValidWatchlistItem(data) {
+      return data.titleId is string && data.titleId.size() >= 1 && data.titleId.size() <= 128 &&
+             data.titleName is string && data.titleName.size() >= 1 && data.titleName.size() <= 120 &&
+             data.posterUrl is string && data.posterUrl.size() <= 1000 &&
+             data.titleType in ['series', 'movie', 'video'] &&
+             data.favorite is bool &&
+             data.watchLater is bool;
+    }
+
+    function isValidHistoryItem(data) {
+      return data.titleId is string && data.titleId.size() >= 1 && data.titleId.size() <= 128 &&
+             data.episodeId is string && data.episodeId.size() <= 128 &&
+             data.titleName is string && data.titleName.size() >= 1 && data.titleName.size() <= 120 &&
+             data.episodeTitle is string && data.episodeTitle.size() <= 120 &&
+             data.posterUrl is string && data.posterUrl.size() <= 1000 &&
+             data.videoUrl is string && data.videoUrl.size() <= 1000 &&
+             data.positionMs is int && data.positionMs >= 0 &&
+             data.durationMs is int && data.durationMs >= 0;
+    }
+
+    function isValidPlaylist(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.description is string && data.description.size() <= 300 &&
+             data.titleIds is list && data.titleIds.size() <= 50 && (data.titleIds.size() == 0 || data.titleIds[0] is string);
+    }
+
+    function isValidSubscription(data) {
+      return data.channelId is string && data.channelId.size() >= 1 && data.channelId.size() <= 128 &&
+             data.channelName is string && data.channelName.size() >= 1 && data.channelName.size() <= 80 &&
+             data.avatarUrl is string && data.avatarUrl.size() <= 1000;
+    }
+
+    function isValidNotification(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 400 &&
+             data.targetTitleId is string && data.targetTitleId.size() <= 128 &&
+             data.read is bool;
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(userId) && incoming().userId == userId && isValidAdminDoc(incoming());
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) &&
+                       ((isOwner(userId) && incoming().userId == request.auth.uid && incoming().role == 'user' && incoming().banned == false) || isAdmin()) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'banned', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'role', 'banned', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (isAdmin() || (isOwner(userId) && incoming().role == existing().role && incoming().banned == existing().banned && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt'])));
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /watchlist/{titleId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(titleId);
+        allow create, update: if isOwner(userId) && isValidId(titleId) &&
+                                 incoming().titleId == titleId &&
+                                 isValidWatchlistItem(incoming()) &&
+                                 incoming().keys().hasAll(['titleId', 'titleName', 'posterUrl', 'titleType', 'favorite', 'watchLater', 'updatedAt']) &&
+                                 incoming().keys().hasOnly(['titleId', 'titleName', 'posterUrl', 'titleType', 'favorite', 'watchLater', 'updatedAt']) &&
+                                 incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      }
+
+      match /history/{historyId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(historyId);
+        allow create, update: if isOwner(userId) && isValidId(historyId) &&
+                                 isValidHistoryItem(incoming()) &&
+                                 incoming().keys().hasAll(['titleId', 'episodeId', 'titleName', 'episodeTitle', 'posterUrl', 'videoUrl', 'positionMs', 'durationMs', 'updatedAt']) &&
+                                 incoming().keys().hasOnly(['titleId', 'episodeId', 'titleName', 'episodeTitle', 'posterUrl', 'videoUrl', 'positionMs', 'durationMs', 'updatedAt']) &&
+                                 incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      }
+
+      match /playlists/{playlistId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(playlistId);
+        allow create: if isOwner(userId) && isValidId(playlistId) &&
+                         isValidPlaylist(incoming()) &&
+                         incoming().keys().hasAll(['name', 'description', 'titleIds', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'description', 'titleIds', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) && isValidId(playlistId) &&
+                         isValidPlaylist(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'titleIds', 'updatedAt']);
+      }
+
+      match /subscriptions/{channelId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(channelId);
+        allow create: if isOwner(userId) && isValidId(channelId) &&
+                         incoming().channelId == channelId &&
+                         isValidSubscription(incoming()) &&
+                         incoming().keys().hasAll(['channelId', 'channelName', 'avatarUrl', 'createdAt']) &&
+                         incoming().keys().hasOnly(['channelId', 'channelName', 'avatarUrl', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+      }
+
+      match /notifications/{notifId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(notifId);
+        allow create: if (isOwner(userId) || isAdmin()) && isValidId(notifId) &&
+                         isValidNotification(incoming()) &&
+                         incoming().keys().hasAll(['title', 'body', 'targetTitleId', 'read', 'createdAt']) &&
+                         incoming().keys().hasOnly(['title', 'body', 'targetTitleId', 'read', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update: if isOwner(userId) && isValidId(notifId) &&
+                         isValidNotification(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      }
+    }
+
+    match /titles/{titleId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(titleId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       isValidTitle(incoming()) &&
+                       incoming().keys().hasAll(['title', 'description', 'type', 'category', 'posterUrl', 'bannerUrl', 'trailerUrl', 'videoUrl', 'cast', 'releaseYear', 'durationMinutes', 'rating', 'channelId', 'channelName', 'viewCount', 'likeCount', 'featured', 'trending', 'offlineAvailable', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'description', 'type', 'category', 'posterUrl', 'bannerUrl', 'trailerUrl', 'videoUrl', 'videoUrl720', 'videoUrl480', 'videoUrl360', 'subtitleUrl', 'cast', 'releaseYear', 'durationMinutes', 'rating', 'channelId', 'channelName', 'viewCount', 'likeCount', 'featured', 'trending', 'offlineAvailable', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow update: if isSignedIn() && isValidId(titleId) && isValidTitle(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().updatedAt is timestamp && incoming().updatedAt <= request.time) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['viewCount']) && incoming().viewCount == existing().viewCount + 1) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['likeCount']) && (
+                           (incoming().likeCount == existing().likeCount + 1 && existsAfter(/databases/$(database)/documents/titles/$(titleId)/likes/$(request.auth.uid))) ||
+                           (incoming().likeCount == existing().likeCount - 1 && !existsAfter(/databases/$(database)/documents/titles/$(titleId)/likes/$(request.auth.uid)))
+                         ))
+                       );
+      allow delete: if isAdmin() && isValidId(titleId);
+
+      match /episodes/{episodeId} {
+        allow get, list: if isSignedIn();
+        allow create: if isAdmin() && isValidId(titleId) && isValidId(episodeId) &&
+                         incoming().titleId == titleId &&
+                         exists(/databases/$(database)/documents/titles/$(titleId)) &&
+                         isValidEpisode(incoming()) &&
+                         incoming().keys().hasAll(['titleId', 'seasonNumber', 'episodeNumber', 'title', 'description', 'durationMinutes', 'thumbnailUrl', 'videoUrl', 'viewCount', 'offlineAvailable', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['titleId', 'seasonNumber', 'episodeNumber', 'title', 'description', 'durationMinutes', 'thumbnailUrl', 'videoUrl', 'videoUrl720', 'videoUrl480', 'videoUrl360', 'subtitleUrl', 'viewCount', 'offlineAvailable', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isSignedIn() && isValidId(titleId) && isValidId(episodeId) &&
+                         isValidEpisode(incoming()) &&
+                         incoming().titleId == existing().titleId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (isAdmin() && incoming().updatedAt is timestamp && incoming().updatedAt <= request.time) ||
+                           (incoming().diff(existing()).affectedKeys().hasOnly(['viewCount']) && incoming().viewCount == existing().viewCount + 1)
+                         );
+        allow delete: if isAdmin() && isValidId(titleId) && isValidId(episodeId);
+      }
+
+      match /likes/{userId} {
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(titleId) && isValidId(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow delete: if isOwner(userId) && isValidId(titleId) && isValidId(userId);
+      }
+
+      match /comments/{commentId} {
+        allow get, list: if isSignedIn();
+        allow create: if isSignedIn() && isValidId(titleId) && isValidId(commentId) &&
+                         incoming().titleId == titleId &&
+                         incoming().userId == request.auth.uid &&
+                         exists(/databases/$(database)/documents/titles/$(titleId)) &&
+                         isValidComment(incoming()) &&
+                         incoming().likeCount == 0 &&
+                         incoming().keys().hasAll(['titleId', 'parentCommentId', 'userId', 'authorName', 'authorPhotoUrl', 'text', 'likeCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['titleId', 'parentCommentId', 'userId', 'authorName', 'authorPhotoUrl', 'text', 'likeCount', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isSignedIn() && isValidId(titleId) && isValidId(commentId) &&
+                         isValidComment(incoming()) &&
+                         incoming().titleId == existing().titleId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           isAdmin() ||
+                           (existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'updatedAt']) && incoming().updatedAt is timestamp && incoming().updatedAt <= request.time) ||
+                           (incoming().diff(existing()).affectedKeys().hasOnly(['likeCount']) && (incoming().likeCount == existing().likeCount + 1 || incoming().likeCount == existing().likeCount - 1))
+                         );
+        allow delete: if isSignedIn() && isValidId(titleId) && isValidId(commentId) && (existing().userId == request.auth.uid || isAdmin());
+      }
+    }
+
+    match /channels/{channelId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(channelId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       isValidChannel(incoming()) &&
+                       incoming().keys().hasAll(['name', 'description', 'avatarUrl', 'bannerUrl', 'subscriberCount', 'liveStreamUrl', 'liveNow', 'currentProgramTitle', 'nextProgramTitle', 'scheduleSummary', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'description', 'avatarUrl', 'bannerUrl', 'subscriberCount', 'liveStreamUrl', 'liveNow', 'currentProgramTitle', 'nextProgramTitle', 'scheduleSummary', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow update: if isSignedIn() && isValidId(channelId) &&
+                       isValidChannel(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().updatedAt is timestamp && incoming().updatedAt <= request.time) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['subscriberCount']) && (
+                           (incoming().subscriberCount == existing().subscriberCount + 1 && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/subscriptions/$(channelId))) ||
+                           (incoming().subscriberCount == existing().subscriberCount - 1 && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/subscriptions/$(channelId)))
+                         ))
+                       );
+      allow delete: if isAdmin() && isValidId(channelId);
+
+      match /schedule/{programId} {
+        allow get, list: if isSignedIn();
+        allow create: if isAdmin() && isValidId(channelId) && isValidId(programId) &&
+                         incoming().channelId == channelId &&
+                         exists(/databases/$(database)/documents/channels/$(channelId)) &&
+                         isValidScheduleProgram(incoming()) &&
+                         incoming().keys().hasAll(['channelId', 'title', 'description', 'startTimeLabel', 'endTimeLabel', 'category', 'sortOrder', 'liveProgram', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['channelId', 'title', 'description', 'startTimeLabel', 'endTimeLabel', 'category', 'sortOrder', 'liveProgram', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isAdmin() && isValidId(channelId) && isValidId(programId) &&
+                         isValidScheduleProgram(incoming()) &&
+                         incoming().channelId == existing().channelId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow delete: if isAdmin() && isValidId(channelId) && isValidId(programId);
+      }
+
+      match /chat/{messageId} {
+        allow get, list: if isSignedIn();
+        allow create: if isSignedIn() && isValidId(channelId) && isValidId(messageId) &&
+                         incoming().channelId == channelId &&
+                         incoming().userId == request.auth.uid &&
+                         exists(/databases/$(database)/documents/channels/$(channelId)) &&
+                         isValidLiveChatMessage(incoming()) &&
+                         incoming().keys().hasAll(['channelId', 'userId', 'authorName', 'authorPhotoUrl', 'message', 'createdAt']) &&
+                         incoming().keys().hasOnly(['channelId', 'userId', 'authorName', 'authorPhotoUrl', 'message', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow delete: if isSignedIn() && isValidId(channelId) && isValidId(messageId) && (existing().userId == request.auth.uid || isAdmin());
+      }
+    }
+  }
+}
